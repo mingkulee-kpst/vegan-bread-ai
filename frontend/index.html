@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI 비건 브레드 배합비 Agent</title>
+  <meta name="description" content="AI 기반 비건 브레드 식품 영양정보 통합 배합비 AI-Agent 대시보드"/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ══════════════ SIDEBAR ══════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🌿</div>
+      <div class="logo-text">VeganBread AI</div>
+      <div class="logo-sub">배합비 최적화 Agent</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">메인</div>
+      <a class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">📊</span> 대시보드
+      </a>
+
+      <div class="nav-section-label">AI Agent</div>
+      <a class="nav-item" onclick="navigate('optimize')" id="nav-optimize">
+        <span class="nav-icon">⚡</span> 배합비 최적화
+      </a>
+      <a class="nav-item" onclick="navigate('recipe')" id="nav-recipe">
+        <span class="nav-icon">🤖</span> 레시피 Agent
+      </a>
+      <a class="nav-item" onclick="navigate('nutrition')" id="nav-nutrition">
+        <span class="nav-icon">🧬</span> 영양성분 분석
+      </a>
+
+      <div class="nav-section-label">공정관리</div>
+      <a class="nav-item" onclick="navigate('process')" id="nav-process">
+        <span class="nav-icon">🏭</span> 제조공정 AI
+      </a>
+
+      <div class="nav-section-label">데이터</div>
+      <a class="nav-item" onclick="navigate('ingredients')" id="nav-ingredients">
+        <span class="nav-icon">🥣</span> 원재료 DB
+      </a>
+      <a class="nav-item" onclick="navigate('recipes')" id="nav-recipes">
+        <span class="nav-icon">📋</span> 레시피 목록
+      </a>
+      <a class="nav-item" onclick="navigate('clients')" id="nav-clients">
+        <span class="nav-icon">👥</span> 고객 요청
+        <span class="nav-badge" id="pending-badge">0</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="server-status">
+        <div class="status-dot" id="server-dot"></div>
+        <span id="server-status-text">서버 연결 중...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════ MAIN ══════════════ -->
+  <main class="main">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title">
+        <h1 id="page-title">📊 대시보드</h1>
+        <p id="page-desc">비건 브레드 AI Agent 종합 현황</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary btn-sm" onclick="refreshCurrentPage()">🔄 새로고침</button>
+        <button class="btn btn-primary btn-sm" onclick="showModal('modal-optimize')">⚡ 최적화 실행</button>
+      </div>
+    </header>
+
+    <!-- ── 1. DASHBOARD PAGE ─────────────────────────── -->
+    <section class="page active" id="page-dashboard">
+      <!-- Stats -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-value" id="stat-recipes">-</div><div class="stat-label">전체 레시피</div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" id="stat-approved">-</div><div class="stat-label">승인 레시피</div></div>
+        <div class="stat-card"><div class="stat-icon">🥣</div><div class="stat-value" id="stat-ingredients">-</div><div class="stat-label">등록 원재료</div></div>
+        <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value" id="stat-clients">-</div><div class="stat-label">고객사</div></div>
+        <div class="stat-card"><div class="stat-icon">🧪</div><div class="stat-value" id="stat-experiments">-</div><div class="stat-label">최적화 실험</div></div>
+        <div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-value" id="stat-confidence">-</div><div class="stat-label">평균 신뢰도</div></div>
+      </div>
+
+      <div class="grid-2">
+        <!-- 카테고리 도넛 차트 -->
+        <div class="card">
+          <div class="card-title"><span>🥣</span> 원재료 카테고리 분포</div>
+          <div class="chart-container"><canvas id="chart-category"></canvas></div>
+        </div>
+        <!-- 레시피 상태 차트 -->
+        <div class="card">
+          <div class="card-title"><span>📋</span> 레시피 상태 현황</div>
+          <div class="chart-container"><canvas id="chart-status"></canvas></div>
+        </div>
+      </div>
+
+      <div style="height:20px"></div>
+
+      <div class="grid-2">
+        <!-- 평균 영양 레이더 -->
+        <div class="card">
+          <div class="card-title"><span>🧬</span> 평균 영양 프로파일</div>
+          <div class="chart-container"><canvas id="chart-nutrition-radar"></canvas></div>
+        </div>
+        <!-- 리드타임 차트 -->
+        <div class="card">
+          <div class="card-title"><span>⏱️</span> 레시피별 개발 리드타임</div>
+          <div class="chart-container"><canvas id="chart-leadtime"></canvas></div>
+        </div>
+      </div>
+
+      <div style="height:20px"></div>
+
+      <!-- 최근 레시피 -->
+      <div class="card">
+        <div class="card-title"><span>📋</span> 최근 레시피</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>레시피명</th><th>상태</th><th>신뢰도</th><th>예상 리드타임</th><th>생성일</th></tr></thead>
+            <tbody id="recent-recipes-body"><tr><td colspan="5" style="text-align:center;color:var(--text-muted)">로딩 중...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 2. OPTIMIZE PAGE ──────────────────────────── -->
+    <section class="page" id="page-optimize">
+      <div class="grid-2">
+        <!-- 입력 폼 -->
+        <div class="card">
+          <div class="card-title"><span>⚡</span> 목표 영양값 설정</div>
+          <div class="form-group">
+            <label class="form-label">단백질 목표 (%)</label>
+            <input id="opt-protein" type="number" class="form-input" value="15" min="0" max="40" step="0.5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">지방 목표 (%)</label>
+            <input id="opt-fat" type="number" class="form-input" value="8" min="0" max="40" step="0.5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">탄수화물 목표 (%)</label>
+            <input id="opt-carbs" type="number" class="form-input" value="55" min="0" max="90" step="0.5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">식이섬유 목표 (%)</label>
+            <input id="opt-fiber" type="number" class="form-input" value="8" min="0" max="40" step="0.5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">목표 칼로리 (kcal/100g)</label>
+            <input id="opt-calories" type="number" class="form-input" value="300" min="100" max="600" step="5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">시뮬레이션 반복 횟수</label>
+            <input id="opt-iterations" type="number" class="form-input" value="200" min="50" max="500" step="50"/>
+          </div>
+          <button class="btn btn-primary" style="width:100%" id="btn-optimize" onclick="runOptimization()">
+            ⚡ 배합비 최적화 실행
+          </button>
+          <div class="loading-overlay" id="opt-loading">
+            <div class="spinner"></div>
+            <span id="opt-loading-text">규칙 기반 시뮬레이션 실행 중...</span>
+          </div>
+        </div>
+
+        <!-- 결과 -->
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-title"><span>🎯</span> 최적화 결과</div>
+            <div id="opt-empty" class="empty-state"><div class="empty-icon">⚡</div><p>목표 영양값을 설정하고 최적화를 실행하세요</p></div>
+            <div id="opt-result-wrap" style="display:none">
+              <div style="display:flex;gap:20px;align-items:center;margin-bottom:18px">
+                <div class="score-ring-wrap">
+                  <div class="score-ring">
+                    <svg viewBox="0 0 120 120" width="120" height="120">
+                      <circle class="score-ring-bg" cx="60" cy="60" r="50"/>
+                      <circle class="score-ring-fill" cx="60" cy="60" r="50" id="opt-ring" stroke-dasharray="314" stroke-dashoffset="314"/>
+                    </svg>
+                    <div class="score-ring-text">
+                      <span class="score-ring-value" id="opt-confidence">0</span>
+                      <span class="score-ring-label">신뢰도</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="flex:1">
+                  <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">최적화 상태</div>
+                  <div id="opt-status-badge" class="badge badge-green" style="margin-bottom:10px">-</div>
+                  <div style="font-size:12px;color:var(--text-muted)">반복 횟수: <span id="opt-iter-done" style="color:var(--green-400)">-</span></div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px">오차 점수: <span id="opt-score-val" style="color:var(--amber-400)">-</span></div>
+                </div>
+              </div>
+              <div id="opt-blend-list"></div>
+            </div>
+          </div>
+
+          <!-- 예측 영양성분 -->
+          <div class="card">
+            <div class="card-title"><span>🧬</span> 예측 영양성분</div>
+            <div id="opt-nutrition-result">
+              <div class="empty-state" style="padding:20px"><p style="color:var(--text-muted)">최적화 후 표시됩니다</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 리드타임 예측 -->
+      <div style="height:20px"></div>
+      <div class="card" id="opt-leadtime-card" style="display:none">
+        <div class="card-title"><span>⏱️</span> 개발 리드타임 예측</div>
+        <div id="opt-leadtime-content"></div>
+      </div>
+    </section>
+
+    <!-- ── 3. RECIPE AGENT PAGE ──────────────────────── -->
+    <section class="page" id="page-recipe">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>🤖</span> AI 레시피 자동 생성</div>
+          <div class="form-group">
+            <label class="form-label">레시피명</label>
+            <input id="rec-name" type="text" class="form-input" placeholder="예: 고단백 비건 식빵"/>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">단백질 목표 (g)</label>
+              <input id="rec-protein" type="number" class="form-input" value="15" step="0.5"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">지방 목표 (g)</label>
+              <input id="rec-fat" type="number" class="form-input" value="8" step="0.5"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">탄수화물 목표 (g)</label>
+              <input id="rec-carbs" type="number" class="form-input" value="55" step="0.5"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">식이섬유 목표 (g)</label>
+              <input id="rec-fiber" type="number" class="form-input" value="8" step="0.5"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">목표 칼로리 (kcal)</label>
+            <input id="rec-calories" type="number" class="form-input" value="300" step="5"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">제약 조건 (선택)</label>
+            <input id="rec-constraints" type="text" class="form-input" placeholder="예: 글루텐프리, 저당"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">총 중량 (g)</label>
+            <input id="rec-weight" type="number" class="form-input" value="1000" step="100"/>
+          </div>
+          <button class="btn btn-primary" style="width:100%" id="btn-gen-recipe" onclick="generateRecipe()">
+            🤖 AI 레시피 생성
+          </button>
+          <div class="loading-overlay" id="rec-loading">
+            <div class="spinner"></div>
+            <span>레시피 생성 중...</span>
+          </div>
+        </div>
+
+        <!-- 생성 결과 -->
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-title"><span>📋</span> 생성된 레시피</div>
+            <div id="rec-result-empty" class="empty-state"><div class="empty-icon">🤖</div><p>AI가 레시피를 생성하면 여기에 표시됩니다</p></div>
+            <div id="rec-result" style="display:none">
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+                <span id="rec-type-badge" class="badge badge-green"></span>
+                <span id="rec-saved-badge" class="badge badge-blue" style="display:none">💾 저장됨</span>
+              </div>
+              <div id="rec-ing-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>⏱️</span> 개발 리드타임 예측</div>
+            <div id="rec-leadtime-empty"><p style="color:var(--text-muted);font-size:13px">레시피 생성 후 표시됩니다</p></div>
+            <div id="rec-leadtime" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:20px"></div>
+      <!-- 공정 노트 & 품질 팁 -->
+      <div class="grid-2" id="rec-notes-wrap" style="display:none">
+        <div class="card">
+          <div class="card-title"><span>🏭</span> 공정 주의사항</div>
+          <ul id="rec-process-notes" style="padding-left:16px;font-size:13px;color:var(--text-secondary);line-height:2"></ul>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>💡</span> 품질 개선 팁</div>
+          <ul id="rec-quality-tips" style="padding-left:16px;font-size:13px;color:var(--text-secondary);line-height:2"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 4. NUTRITION ANALYSIS PAGE ────────────────── -->
+    <section class="page" id="page-nutrition">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>🧬</span> 배합비 영양성분 분석</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px">레시피를 선택하거나, 원재료별 배합비를 직접 입력하여 영양성분을 분석합니다.</p>
+
+          <div class="form-group">
+            <label class="form-label">레시피 선택</label>
+            <select id="nut-recipe-select" class="form-select" onchange="loadRecipeForAnalysis()">
+              <option value="">레시피 선택...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">현재 배합비</label>
+            <div id="nut-blend-inputs" style="max-height:300px;overflow-y:auto;padding-right:4px">
+              <p style="font-size:12px;color:var(--text-muted)">레시피를 선택하면 자동으로 배합비가 로드됩니다.</p>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%" onclick="analyzeNutrition()">🧬 영양성분 분석</button>
+          <div class="loading-overlay" id="nut-loading"><div class="spinner"></div><span>분석 중...</span></div>
+        </div>
+
+        <div>
+          <!-- 점수 -->
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-title"><span>🎯</span> 영양 균형 점수</div>
+            <div id="nut-score-wrap" class="empty-state"><div class="empty-icon">🧬</div><p>분석 후 점수가 표시됩니다</p></div>
+            <div id="nut-score-result" style="display:none">
+              <div class="score-ring-wrap">
+                <div class="score-ring">
+                  <svg viewBox="0 0 120 120" width="120" height="120">
+                    <circle class="score-ring-bg" cx="60" cy="60" r="50"/>
+                    <circle class="score-ring-fill" cx="60" cy="60" r="50" id="nut-ring" stroke-dasharray="314" stroke-dashoffset="314"/>
+                  </svg>
+                  <div class="score-ring-text">
+                    <span class="score-ring-value" id="nut-score">-</span>
+                    <span class="score-grade" id="nut-grade">-</span>
+                  </div>
+                </div>
+              </div>
+              <div id="nut-nutrition-bars"></div>
+            </div>
+          </div>
+
+          <!-- 상관관계 -->
+          <div class="card">
+            <div class="card-title"><span>🔗</span> 영양 상관관계 분석</div>
+            <div id="nut-correlations"><p style="font-size:12px;color:var(--text-muted)">분석 후 표시됩니다.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:20px"></div>
+      <div class="card" id="nut-recs-card">
+        <div class="card-title"><span>💡</span> AI 개선 추천</div>
+        <div id="nut-recommendations"><p style="font-size:12px;color:var(--text-muted)">분석 후 추천사항이 표시됩니다.</p></div>
+      </div>
+    </section>
+
+    <!-- ── 5. PROCESS PAGE ───────────────────────────── -->
+    <section class="page" id="page-process">
+      <div class="section-header">
+        <div class="section-title"><span>🏭</span> 14단계 제조공정 AI 추천</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <select id="proc-recipe-select" class="form-select" style="width:220px" onchange="loadProcessRecommendations()">
+            <option value="">레시피 선택...</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="proc-empty" class="empty-state"><div class="empty-icon">🏭</div><p>레시피를 선택하면 공정별 AI 추천이 표시됩니다</p></div>
+      <div id="proc-grid" class="process-grid" style="display:none"></div>
+    </section>
+
+    <!-- ── 6. INGREDIENTS PAGE ─────────────────────── -->
+    <section class="page" id="page-ingredients">
+      <div class="section-header">
+        <div class="section-title"><span>🥣</span> 원재료 DB</div>
+        <div style="display:flex;gap:10px">
+          <input id="ing-search" type="text" class="form-input" placeholder="검색..." style="width:180px" oninput="filterIngredients()"/>
+          <select id="ing-cat-filter" class="form-select" style="width:140px" onchange="filterIngredients()">
+            <option value="">모든 카테고리</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="showModal('modal-add-ingredient')">+ 재료 추가</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>이름</th><th>카테고리</th><th>단백질</th><th>지방</th><th>탄수화물</th><th>식이섬유</th><th>칼로리</th><th>비건</th></tr></thead>
+            <tbody id="ingredients-body"><tr><td colspan="8" style="text-align:center;color:var(--text-muted)">로딩 중...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 7. RECIPES LIST PAGE ─────────────────────── -->
+    <section class="page" id="page-recipes">
+      <div class="section-header">
+        <div class="section-title"><span>📋</span> 레시피 목록</div>
+        <div style="display:flex;gap:10px">
+          <select id="rec-status-filter" class="form-select" style="width:160px" onchange="loadRecipesList()">
+            <option value="">모든 상태</option>
+            <option value="draft">초안</option>
+            <option value="approved">승인</option>
+            <option value="testing">테스트</option>
+            <option value="ai_generated">AI 생성</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>레시피명</th><th>단백질</th><th>지방</th><th>탄수화물</th><th>칼로리</th><th>상태</th><th>신뢰도</th><th>리드타임</th><th>생성일</th></tr></thead>
+            <tbody id="recipes-body"><tr><td colspan="9" style="text-align:center;color:var(--text-muted)">로딩 중...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 8. CLIENTS PAGE ──────────────────────────── -->
+    <section class="page" id="page-clients">
+      <div class="section-header">
+        <div class="section-title"><span>👥</span> 고객 요청 관리</div>
+        <button class="btn btn-primary btn-sm" onclick="showModal('modal-add-client')">+ 요청 등록</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>고객사</th><th>요구사항</th><th>단백질</th><th>지방</th><th>칼로리</th><th>제약사항</th><th>상태</th><th>등록일</th><th>액션</th></tr></thead>
+            <tbody id="clients-body"><tr><td colspan="9" style="text-align:center;color:var(--text-muted)">로딩 중...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+
+<!-- 최적화 실행 모달 -->
+<div class="modal-backdrop" id="modal-optimize">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚡ 빠른 배합비 최적화</div>
+      <button class="modal-close" onclick="closeModal('modal-optimize')">×</button>
+    </div>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px">목표 영양값을 입력하면 AI가 최적 배합비를 탐색합니다.</p>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">단백질 (%)</label><input id="modal-opt-p" type="number" class="form-input" value="15"/></div>
+      <div class="form-group"><label class="form-label">지방 (%)</label><input id="modal-opt-f" type="number" class="form-input" value="8"/></div>
+      <div class="form-group"><label class="form-label">탄수화물 (%)</label><input id="modal-opt-c" type="number" class="form-input" value="55"/></div>
+      <div class="form-group"><label class="form-label">식이섬유 (%)</label><input id="modal-opt-fi" type="number" class="form-input" value="8"/></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="quickOptimize()">⚡ 최적화 실행</button>
+  </div>
+</div>
+
+<!-- 재료 추가 모달 -->
+<div class="modal-backdrop" id="modal-add-ingredient">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🥣 원재료 추가</div>
+      <button class="modal-close" onclick="closeModal('modal-add-ingredient')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">재료명 *</label><input id="add-ing-name" type="text" class="form-input" placeholder="예: 귀리가루"/></div>
+      <div class="form-group"><label class="form-label">영문명</label><input id="add-ing-name-en" type="text" class="form-input" placeholder="oat_flour"/></div>
+      <div class="form-group">
+        <label class="form-label">카테고리</label>
+        <select id="add-ing-cat" class="form-select">
+          <option>곡물</option><option>단백질</option><option>유지</option><option>감미료</option>
+          <option>발효제</option><option>팽창제</option><option>씨앗</option><option>결합제</option>
+          <option>풍미</option><option>기능성</option><option>기타</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">알레르기 성분</label><input id="add-ing-allergen" type="text" class="form-input" placeholder="예: 견과류"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">단백질 (g)</label><input id="add-ing-p" type="number" class="form-input" value="0" step="0.1"/></div>
+      <div class="form-group"><label class="form-label">지방 (g)</label><input id="add-ing-f" type="number" class="form-input" value="0" step="0.1"/></div>
+      <div class="form-group"><label class="form-label">탄수화물 (g)</label><input id="add-ing-c" type="number" class="form-input" value="0" step="0.1"/></div>
+      <div class="form-group"><label class="form-label">식이섬유 (g)</label><input id="add-ing-fi" type="number" class="form-input" value="0" step="0.1"/></div>
+      <div class="form-group"><label class="form-label">열량 (kcal)</label><input id="add-ing-cal" type="number" class="form-input" value="0" step="1"/></div>
+      <div class="form-group"><label class="form-label">나트륨 (mg)</label><input id="add-ing-na" type="number" class="form-input" value="0" step="1"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">100g당 단가 (원)</label><input id="add-ing-cost" type="number" class="form-input" value="0"/></div>
+      <div class="form-group">
+        <label class="form-label">비건 인증</label>
+        <select id="add-ing-vegan" class="form-select"><option value="1">✅ 인증</option><option value="0">❌ 미인증</option></select>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="addIngredient()">추가하기</button>
+  </div>
+</div>
+
+<!-- 고객 요청 추가 모달 -->
+<div class="modal-backdrop" id="modal-add-client">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👥 고객 요청 등록</div>
+      <button class="modal-close" onclick="closeModal('modal-add-client')">×</button>
+    </div>
+    <div class="form-group"><label class="form-label">고객사명 *</label><input id="cl-name" type="text" class="form-input" placeholder="예: 건강한밥상 협동조합"/></div>
+    <div class="form-group"><label class="form-label">요구사항</label><textarea id="cl-req" class="form-textarea" placeholder="제품 특성, 대상 소비자, 특이사항 등"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">단백질 목표 (g)</label><input id="cl-p" type="number" class="form-input" value="15" step="0.5"/></div>
+      <div class="form-group"><label class="form-label">지방 목표 (g)</label><input id="cl-f" type="number" class="form-input" value="8" step="0.5"/></div>
+      <div class="form-group"><label class="form-label">탄수화물 (g)</label><input id="cl-c" type="number" class="form-input" value="55" step="0.5"/></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">식이섬유 (g)</label><input id="cl-fi" type="number" class="form-input" value="8" step="0.5"/></div>
+      <div class="form-group"><label class="form-label">목표 칼로리 (kcal)</label><input id="cl-cal" type="number" class="form-input" value="300" step="5"/></div>
+    </div>
+    <div class="form-group"><label class="form-label">제약 조건</label><input id="cl-constraints" type="text" class="form-input" placeholder="예: 글루텐프리, 아몬드가루 기반"/></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="addClientRequest()">등록하기</button>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
